@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CostEyeMo — 설계변경 단가·수량 검증</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🐴 CostEyeMo<span class="sub">설계변경 단가·수량 적정성 검증 — 말모루 시리즈</span></h1>
+    <div class="spacer"></div>
+    <span class="muted" id="gstatus"></span>
+    <button class="btn" id="btn-save-drive" style="display:none">☁ 검토 저장</button>
+    <button class="btn" id="btn-history" style="display:none">☁ 검토 이력</button>
+    <button class="btn" id="btn-glogin">Google 로그인</button>
+    <button class="btn" id="btn-manual">📖 설명서</button>
+    <button class="btn" id="btn-config">⚙ 설정</button>
+  </header>
+
+  <main>
+    <!-- ① 내역서 -->
+    <section class="step" id="step1">
+      <div class="step-head">
+        <span class="num">1</span>
+        <h2>설계변경 내역서 업로드 (.xlsx)</h2>
+        <span class="status" id="st1"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <input type="file" id="file-excel" accept=".xlsx,.xls">
+          <select id="sheet-select" style="display:none"></select>
+        </div>
+        <div id="col-mapping"></div>
+        <div id="items-table"></div>
+      </div>
+    </section>
+
+    <!-- ② 도면 -->
+    <section class="step" id="step2">
+      <div class="step-head">
+        <span class="num">2</span>
+        <h2>도면 업로드 (.dxf) — DWG는 CAD에서 DXF로 저장 후 업로드</h2>
+        <span class="status" id="st2"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <input type="file" id="file-dxf" accept=".dxf">
+          <label class="muted">도면 단위:
+            <select id="unit-select">
+              <option value="mm">mm</option>
+              <option value="cm">cm</option>
+              <option value="m">m</option>
+            </select>
+          </label>
+          <button class="btn" id="btn-fit" style="display:none">화면 맞춤</button>
+        </div>
+        <canvas id="dxf-canvas"></canvas>
+        <div id="inventory"></div>
+      </div>
+    </section>
+
+    <!-- ②-B 도면 only 수량산출 -->
+    <section class="step locked" id="step-takeoff">
+      <div class="step-head">
+        <span class="num">📐</span>
+        <h2>도면 수량산출표 — 도면 only 모드 <span class="muted">(내역서 없이 산출 초안 작성)</span></h2>
+        <span class="status" id="st-takeoff"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <input type="text" id="tk-filter" placeholder="레이어 필터 (예: 철거|보수)" style="width:220px">
+          <button class="btn" id="tk-all">전체 선택</button>
+          <button class="btn" id="tk-none">전체 해제</button>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn primary" id="tk-csv">⬇ 수량산출 초안 CSV</button>
+          <button class="btn" id="tk-boq">⬇ 내역서 양식 CSV (단가 기입용)</button>
+        </div>
+        <p class="muted">행에 마우스를 올리면 도면에서 해당 레이어/블록이 하이라이트됩니다.
+          내보낸 내역서 양식에 규격·단가를 채워 xlsx로 저장하면 ①단계로 다시 불러와 정식 판정까지 진행할 수 있습니다.</p>
+        <div id="takeoff-table"></div>
+      </div>
+    </section>
+
+    <!-- ③ 매핑 승인 -->
+    <section class="step locked" id="step3">
+      <div class="step-head">
+        <span class="num">3</span>
+        <h2>품명 ↔ 도면요소 매핑 승인 <span class="muted">(사람 확인 게이트 — 확정된 행만 측정)</span></h2>
+        <span class="status" id="st3"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <button class="btn" id="btn-ai-suggest">🤖 AI 매핑 제안 (Gemini 키 필요)</button>
+          <button class="btn primary" id="btn-measure">📐 확정 항목 측정 실행</button>
+          <span class="muted">행에 마우스를 올리면 도면에서 해당 레이어/블록이 하이라이트됩니다.</span>
+        </div>
+        <div id="mapping-table"></div>
+      </div>
+    </section>
+
+    <!-- ④ 기준단가 -->
+    <section class="step locked" id="step4">
+      <div class="step-head">
+        <span class="num">4</span>
+        <h2>기준단가 입력 <span class="muted">(물가지·조달청 단가 — 없는 항목은 근거부족 처리)</span></h2>
+        <span class="status" id="st4"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <input type="file" id="file-refcsv" accept=".csv">
+          <span class="muted">CSV 형식: 품명,규격,단위,기준단가,출처 · 직접 입력 · 또는 행별 [품셈] 버튼으로 일위대가 재구성(노무비+경비)</span>
+        </div>
+        <div id="ref-table"></div>
+      </div>
+    </section>
+
+    <!-- ⑤ 판정표 -->
+    <section class="step locked" id="step5">
+      <div class="step-head">
+        <span class="num">5</span>
+        <h2>판정표</h2>
+        <span class="status" id="st5"></span>
+      </div>
+      <div class="step-body">
+        <div class="row">
+          <button class="btn primary" id="btn-verdict">⚖️ 판정 실행</button>
+          <button class="btn" id="btn-csv" style="display:none">⬇ CSV 다운로드</button>
+        </div>
+        <div id="verdict-summary"></div>
+        <div id="verdict-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    CostEyeMo Phase 1 MVP · 모든 수량·단가·편차는 결정적 코드가 계산합니다 (LLM은 매핑 제안·파싱 보조만)
+  </footer>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="js/config.example.js"></script>
+  <script src="js/config.js" onerror="void(0)"></script>
+  <script src="js/config_modal.js"></script>
+  <script src="js/ingest/normalize.js"></script>
+  <script src="js/takeoff/geometry.js"></script>
+  <script src="js/takeoff/dxf_parse.js"></script>
+  <script src="js/takeoff/inventory.js"></script>
+  <script src="js/takeoff/render.js"></script>
+  <script src="js/takeoff/mapping.js"></script>
+  <script src="js/ingest/excel.js"></script>
+  <script src="js/pricing/ref_price.js"></script>
+  <script src="data/labor_rates.js"></script>
+  <script src="data/pumsem/pumsem_db.js" onerror="void(0)"></script>
+  <script src="js/pricing/ilwi.js"></script>
+  <script src="js/pricing/pumsem_modal.js"></script>
+  <script src="js/report/verdict.js"></script>
+  <script src="vendor/marked.min.js"></script>
+  <script src="js/manual.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/drive.js"></script>
+  <script src="js/drive_sync.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
+</body>
+</html>

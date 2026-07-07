@@ -1,0 +1,13 @@
+# costeyemo-worker (Phase 1.5 스켈레톤)
+name = "costeyemo-worker"
+main = "src/index.js"
+compatibility_date = "2026-07-01"
+
+# KV: 단가 캐시 + 검토 이력 (생성 후 id 기입)
+# [[kv_namespaces]]
+# binding = "STATE"
+# id = ""
+
+# 반기 단가 갱신 (1/7월 1일 09:00 KST = 00:00 UTC)
+# [triggers]
+# crons = ["0 0 1 1,7 *"]

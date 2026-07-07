@@ -1,0 +1,16 @@
+{
+  "name": "costeyemo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "설계변경 단가·수량 적정성 검증 에이전트 (말모루 시리즈)",
+  "scripts": {
+    "gen": "node tools/spike/gen_dxf.js && node tools/sample/gen_sample.js",
+    "etl": "node tools/pumsem-etl/etl.js",
+    "test": "node tools/spike/gen_dxf.js && node tools/sample/gen_sample.js && node tools/spike/run_spike.js && node tools/spike/run_e2e.js && node tools/spike/run_phase2.js",
+    "spike": "node tools/spike/run_spike.js",
+    "serve": "npx serve -l 5173 ."
+  },
+  "devDependencies": {
+    "pdf-parse": "^1.1.1"
+  }
+}

@@ -1,0 +1,11 @@
+# 개인 설정 (API 키 — 커밋 금지)
+js/config.js
+
+# 생성물
+tools/spike/out/
+node_modules/
+.wrangler/
+
+# 실제 업무 도면·내역서 (보안 — 커밋 금지)
+drawings/
+*.dwg
